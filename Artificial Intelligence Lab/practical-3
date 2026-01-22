@@ -1,0 +1,103 @@
+import heapq
+
+def uniform_cost_search(graph, start, goal):
+    priority_queue = [(0, start)]
+    visited = {start: (0, None)}  # node -> (best_cost, parent)
+
+    while priority_queue:
+        current_cost, current_node = heapq.heappop(priority_queue)
+
+        if current_node == goal:
+            return current_cost, reconstruct_path(visited, start, goal)
+
+        for neighbor, cost in graph.get(current_node, []):
+            total_cost = current_cost + cost
+            if neighbor not in visited or total_cost < visited[neighbor][0]:
+                visited[neighbor] = (total_cost, current_node)
+                heapq.heappush(priority_queue, (total_cost, neighbor))
+
+    return None
+
+
+def reconstruct_path(visited, start, goal):
+    path = []
+    current = goal
+    # If goal was never reached, it won't be in visited
+    if goal not in visited:
+        return []
+
+    while current is not None:
+        path.append(current)
+        current = visited[current][1]
+    path.reverse()
+    return path
+
+
+
+
+
+def build_graph_from_user():
+    """
+    Builds a directed weighted graph as an adjacency list:
+    graph[node] = [(neighbor, cost), ...]
+    """
+    graph = {}
+
+    print("=== Graph Construction (Directed, Weighted) ===")
+    n = int(input("Enter number of nodes: ").strip())
+
+    nodes = []
+    for i in range(n):
+        node = input(f"Enter node {i+1} name (e.g., A): ").strip()
+        nodes.append(node)
+        graph[node] = []  # initialize adjacency list
+
+    m = int(input("Enter number of edges: ").strip())
+    print("Now enter each edge as: FROM TO COST (example: A B 5)")
+
+    for i in range(m):
+        while True:
+            parts = input(f"Edge {i+1}: ").strip().split()
+            if len(parts) != 3:
+                print("Invalid format. Use: FROM TO COST")
+                continue
+
+            u, v, w = parts[0], parts[1], parts[2]
+
+            if u not in graph:
+                print(f"Node '{u}' not in node list. Try again.")
+                continue
+            if v not in graph:
+                print(f"Node '{v}' not in node list. Try again.")
+                continue
+
+            try:
+                w = float(w)
+                if w < 0:
+                    print("UCS requires non-negative costs. Try again.")
+                    continue
+            except ValueError:
+                print("COST must be a number. Try again.")
+                continue
+
+            graph[u].append((v, w))
+            break
+
+    return graph
+
+
+graph = build_graph_from_user()
+
+start_node = input("Enter start node: ").strip()
+goal_node = input("Enter goal node: ").strip()
+
+if start_node not in graph or goal_node not in graph:
+    print("Start/Goal node is not present in the graph.")
+else:
+    result = uniform_cost_search(graph, start_node, goal_node)
+
+    if result:
+        total_cost, path = result
+        print(f"Least cost path from {start_node} to {goal_node}: {' -> '.join(path)} with total cost {total_cost}")
+    else:
+        print(f"No path found from {start_node} to {goal_node}")
